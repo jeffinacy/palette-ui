@@ -85,6 +85,26 @@ alongside the label, which keeps `"toggle sidebar"` reachable by typing `tgb`.
 | `Enter`            | Select the active row                       |
 | `Escape`           | Close without selecting                     |
 
+## Recent commands
+
+`useRecentCommands` persists the last eight selections in `localStorage` and hands them back in
+order, so a palette can pin them above the ranked list:
+
+```tsx
+const recents = useRecentCommands(commands, { limit: 5 });
+const palette = useCommandPalette({
+  items: [...recents.recentItems, ...commands.filter((c) => !recents.isRecent(c))],
+  onSelect: (item) => {
+    recents.record(item);
+    run(item);
+  },
+});
+```
+
+Storage reads happen inside a `useState` initializer, so SSR renders an empty list and the
+client hydrates without a mismatch. Private-mode and quota errors resolve to an empty list
+instead of throwing.
+
 ## Accessibility notes
 
 - The input is a `combobox` with `aria-expanded`, `aria-controls` and
@@ -103,6 +123,8 @@ src/
   filterItems.ts        scored subsequence filter, stable on ties
   useCommandPalette.ts  visibility and selection state, prop getters
   useFocusTrap.ts       focus containment plus focus restore
+  recent/storage.ts     localStorage reads and writes, failure tolerant
+  recent/useRecentCommands.ts  recent ids resolved back to items
   index.ts              public entry
 ```
 
